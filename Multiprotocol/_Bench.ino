@@ -56,8 +56,10 @@
    chan <i> <value>             Channel_data[i] (0..2047) used by "proto"
    proto <num> [sub] [rxnum] [option] [bind]  run a built-in protocol of the table
    id [value]                   module id of "proto" (MProtocol_id_master) -> @ok id=<hex>
-   telem                        the protocol's telemetry link values -> @ok rx_rssi= tx_rssi= rx_lqi= tx_lqi= [pkt=<hex>]
+   telem                        the protocol's telemetry link values -> @ok rx_rssi= tx_rssi= rx_lqi= tx_lqi= [pkt=<hex>] [lua=<hex>]
                                 (pkt: packet_in[0..16] received since the last "telem", DSM: RSSI + packet)
+                                (lua: FrSky ACCESS message for the Lua script, cleared once shown)
+   lua <hex>                    FrSky ACCESS: a Lua message (type, offset << 4 | length, data) -> @ok lua=<n>
    sport [hex]                  S.Port packet for the receiver (8 bytes: physId primId dataId value, LE), queued
                                 as the radio's MULTI frame, none: the buffer state only
                                 -> @ok sport used=<buffer bytes> low=<buffer low flag>
@@ -1765,8 +1767,31 @@ static void bench_exec(char *line)
 				bench_printf("%02x", packet_in[i]);
 			telemetry_link &= ~1;
 		}
+		#if defined(FRSKYA_CC2500_INO)
+			if(FrSkyA_lua_out_len)
+			{ // FrSky ACCESS: the message for the Lua script
+				bench_puts(" lua=");
+				for(uint8_t i = 0; i < FrSkyA_lua_out_len; i++)
+					bench_printf("%02x", FrSkyA_lua_out[i]);
+				FrSkyA_lua_out_len = 0;
+			}
+		#endif
 		bench_puts("\r\n");
 	}
+	#if defined(FRSKYA_CC2500_INO)
+	else if(strcmp(cmd, "lua") == 0)
+	{ // FrSky ACCESS: a Lua/multiBuffer message, as the MULTI frame bytes 27..
+		uint8_t buf[7];
+		int16_t len = bench_hex(&args, buf, sizeof(buf));
+		if(len >= 2)
+		{
+			FrSkyA_lua_in(buf, len);
+			bench_printf("@ok lua=%d\r\n", len);
+		}
+		else
+			bench_puts("@err lua <hex: type, offset << 4 | length, data>\r\n");
+	}
+	#endif
 #endif
 	else if(strcmp(cmd, "ackpl") == 0)
 	{ // NRF ack payload, none to clear
