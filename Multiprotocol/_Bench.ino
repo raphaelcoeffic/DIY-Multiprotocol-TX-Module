@@ -54,6 +54,7 @@
                                   cyrf:   len ignored, RX_COUNT bytes are read
    stop                         stop the current job             -> @ok stop tx=<n> rx=<n> err=<n> [out_drop=<n>]
    chan <i> <value>             Channel_data[i] (0..2047) used by "proto"
+   fs <i> <value>               Failsafe_data[i] (1..2046, 0 no pulses, 2047 hold), sent by "proto"
    proto <num> [sub] [rxnum] [option] [bind]  run a built-in protocol of the table
    id [value]                   module id of "proto" (MProtocol_id_master) -> @ok id=<hex>
    telem                        the protocol's telemetry link values -> @ok rx_rssi= tx_rssi= rx_lqi= tx_lqi= [pkt=<hex>] [lua=<hex>]
@@ -1819,6 +1820,20 @@ static void bench_exec(char *line)
 			bench_printf("@ok\r\n");
 		}
 	}
+#ifdef FAILSAFE_ENABLE
+	else if(strcmp(cmd, "fs") == 0)
+	{// Failsafe_data[i], then sent as the radio does (FAILSAFE_VALUES_on)
+		uint32_t value;
+		if(!bench_number(&args, &val) || !bench_number(&args, &value) || val >= NUM_CHN || value > 2047)
+			bench_printf("@err usage: fs <0..%d> <0..2047> (0 no pulses, 2047 hold)\r\n", NUM_CHN-1);
+		else
+		{
+			Failsafe_data[val] = value;
+			FAILSAFE_VALUES_on;
+			bench_printf("@ok\r\n");
+		}
+	}
+#endif
 	else if(strcmp(cmd, "proto") == 0)	bench_cmd_proto(args);
 	else if(strcmp(cmd, "user") == 0)	bench_cmd_user(args);
 	else if(strcmp(cmd, "tfhssrx") == 0)	bench_cmd_tfhssrx(args);
