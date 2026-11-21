@@ -462,8 +462,9 @@ uint16_t FRSKYA_callback()
 				FrSkyA_setup_frame(FrSkyA_mode + 1);
 			}
 			FrSkyX_set_start(ch);
-			// The option + n x 73.3 Hz: 3/64 FSCTRL0 steps (1587 Hz) per channel
-			CC2500_WriteReg(CC2500_0C_FSCTRL0, option + ((hopping_frequency[ch] * 3 + 32) >> 6));
+			// The option + n x 73.3 Hz: 3/64 FSCTRL0 steps (1587 Hz) per channel,
+			// none on FrSky's CC26xx plan (FREQ already on exact 300 kHz steps)
+			CC2500_WriteReg(CC2500_0C_FSCTRL0, option + (FrSky_cc26xx_plan() ? 0 : ((hopping_frequency[ch] * 3 + 32) >> 6)));
 			FrSkyA_set_sync(0xD391);
 			CC2500_SetTxRxMode(TX_EN);
 			CC2500_Strobe(CC2500_SFTX);
@@ -545,7 +546,7 @@ void FRSKYA_init()
 	for(uint8_t c = 0; c <= FRSKYA_BIND_CH; c++)
 	{// Calibrate the hops, register and bind channels
 		CC2500_Strobe(CC2500_SIDLE);
-		CC2500_WriteReg(CC2500_0A_CHANNR, hopping_frequency[c]);
+		FrSkyX_set_channel(hopping_frequency[c]);
 		CC2500_Strobe(CC2500_SCAL);
 		delayMicroseconds(900);
 		calData[c] = CC2500_ReadReg(CC2500_25_FSCAL1);
