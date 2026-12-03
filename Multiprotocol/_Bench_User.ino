@@ -152,6 +152,75 @@ static uint16_t air_callback()
 	return AIR_PERIOD - AIR_REPLY_AT;
 }
 
+/*
+ Preamble-less 64-chip DSSS hopper (Sanwa / Airtronics FHSS-1 like), for the mpm-v2 fhrx
+ follower (src/core/bench_fhss.h). CYRF6936 set up by the host first: chip cyrf,
+ preset dsmbind, w 0x24 00 33 33 (no preamble), w 0x03 3f (64 chips SDR, PA 7).
+   user a2 <period_us: 2 bytes> <period_ns remainder: 2 bytes> <n> n x (<ch> <code>)
+ One 16 byte frame per hop, period_us + remainder / 1000 apart: frame counter (2 bytes,
+ low first), hop, then 0x11 .. 0xDD; ch as "ch", code = row of DSM_pncodes (0..40, as
+ tools/bench/dsss_hop.py names them), 0xFF: hop skipped (silent).
+*/
+#define DH_HOPS		64
+static bool dh_on;
+static uint8_t dh_n, dh_k, dh_ch[DH_HOPS], dh_code[DH_HOPS];
+static uint16_t dh_period, dh_rem, dh_frac, dh_frame;
+static uint16_t dh_wait;	// rest of the hop: callbacks last BENCH_MAX_CB at most
+
+static bool dh_init(uint8_t *args, uint8_t len)
+{
+	if(len < 5 || bench_chip != BENCH_CYRF) return false;
+	dh_period = args[0] << 8 | args[1];
+	dh_rem = args[2] << 8 | args[3];
+	dh_n = args[4];
+	if(dh_period < 12000 || dh_period > 30000 || dh_rem > 999 || dh_n == 0 || dh_n > DH_HOPS || len != 5 + 2 * dh_n)
+		return false;
+	for(uint8_t i = 0; i < dh_n; i++)
+	{
+		dh_ch[i] = args[5 + 2 * i];
+		dh_code[i] = args[6 + 2 * i];
+		if(dh_code[i] != 0xFF && dh_code[i] > 40) return false;
+	}
+	dh_k = 0;
+	dh_frac = 0;
+	dh_frame = 0;
+	dh_wait = 0;
+	dh_on = true;
+	bench_set_mode(TX_EN);
+	return true;
+}
+
+static uint16_t dh_callback()
+{
+	if(dh_wait)
+	{
+		uint16_t w = dh_wait > BENCH_MAX_CB ? BENCH_MAX_CB : dh_wait;
+		dh_wait -= w;
+		return w;
+	}
+	uint8_t k = dh_k;
+	dh_k = (dh_k + 1) % dh_n;
+	uint16_t next = dh_period;
+	dh_frac += dh_rem;
+	if(dh_frac >= 1000) { dh_frac -= 1000; next++; }
+	dh_wait = next - next / 2;
+	next /= 2;
+	if(dh_code[k] == 0xFF) return next;
+	uint8_t code[16];
+	for(uint8_t i = 0; i < 8; i++)
+		code[i] = code[i + 8] = pgm_read_byte_near(&DSM_pncodes[dh_code[k]][i]);
+	CYRF_ConfigDataCode(code);
+	bench_set_channel(dh_ch[k]);
+	uint8_t p[16];
+	p[0] = dh_frame;
+	p[1] = dh_frame >> 8;
+	p[2] = k;
+	for(uint8_t i = 3; i < 16; i++) p[i] = 0x11 * (i - 2);
+	dh_frame++;
+	bench_send(p, 16);
+	return next;
+}
+
 #define PING_MAX_PAYLOAD	32
 
 static uint8_t ping_payload[PING_MAX_PAYLOAD], ping_len, ping_seq, ping_seq_idx;
@@ -162,8 +231,11 @@ static uint32_t ping_start;
 bool Bench_user_init(uint8_t *args, uint8_t len)
 {
 	air_on = false;
+	dh_on = false;
 	if(len >= 1 && args[0] == 0xA1)
 		return air_init(args + 1, len - 1);
+	if(len >= 1 && args[0] == 0xA2)
+		return dh_init(args + 1, len - 1);
 	if(len < 5 || len - 4 > PING_MAX_PAYLOAD || args[2] >= len - 4 || args[3] > BENCH_PKT_MAX || bench_chip == BENCH_NONE)
 		return false;
 	ping_timeout_ms = args[0];
@@ -182,6 +254,8 @@ uint16_t Bench_user_callback()
 {
 	if(air_on)
 		return air_callback();
+	if(dh_on)
+		return dh_callback();
 	uint8_t buf[BENCH_PKT_MAX], len, flags;
 
 	switch(phase)

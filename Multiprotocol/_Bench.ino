@@ -82,7 +82,7 @@
 #endif
 
 #define BENCH_VERSION		1
-#define BENCH_LINE_MAX		200
+#define BENCH_LINE_MAX		320	// user a2: a 64 hop table in hex
 #define BENCH_PKT_MAX		64
 #define BENCH_RX_POLL		200			// us between RX polls
 #define BENCH_MAX_CB		16000		// us, doubled in a 16 bit timer: must stay below 0x8000 ticks
@@ -1658,7 +1658,7 @@ static void bench_cmd_proto(char *args)
 
 static void bench_cmd_user(char *args)
 {
-	uint8_t data[BENCH_PKT_MAX];
+	uint8_t data[(BENCH_LINE_MAX - 5) / 2];	// "user " and the hex
 	int16_t len = bench_hex(&args, data, sizeof(data));
 	if(len < 0)
 	{
