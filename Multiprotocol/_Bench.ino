@@ -58,6 +58,8 @@
    id [value]                   module id of "proto" (MProtocol_id_master) -> @ok id=<hex>
    telem                        the protocol's telemetry link values -> @ok rx_rssi= tx_rssi= rx_lqi= tx_lqi= [pkt=<hex>]
                                 (pkt: packet_in[0..16] received since the last "telem", DSM: RSSI + packet)
+   sport <hex>                  S.Port packet for the receiver (8 bytes: physId primId dataId value, LE), queued
+                                as the radio's MULTI frame -> @ok sport used=<buffer bytes> low=<buffer low flag>
    cyrfid [hex]                 CYRF6936 MFG ID used by DSM (6 bytes, RAM only), none: the chip's -> @ok cyrfid=<hex>
    user [hex]                   run Bench_user_init(hex)/Bench_user_callback() from _Bench_User.ino
    tfhssrx [secs] [n] [follow] [air] [bind] [telem_delay_us]  Futaba T-FHSS (air=1: T-FHSS Air) sniffer following the hops
@@ -1727,6 +1729,20 @@ static void bench_exec(char *line)
 			MProtocol_id_master = val;
 		bench_printf("@ok id=%08lx\r\n", MProtocol_id_master);
 	}
+#ifdef SPORT_SEND
+	else if(strcmp(cmd, "sport") == 0)
+	{// One S.Port packet from the radio, as the MULTI frame bytes 27..34
+		uint8_t buf[8];
+		if(bench_hex(&args, buf, sizeof(buf)) == 8)
+		{
+			SportQueue(buf);
+			bench_printf("@ok sport used=%u low=%u\r\n", (uint8_t)((SportTail - SportHead) & (MAX_SPORT_BUFFER-1)),
+				IS_DATA_BUFFER_LOW_on ? 1 : 0);
+		}
+		else
+			bench_printf("@err usage: sport <physId primId dataId(LE) value(LE), 8 bytes hex>\r\n");
+	}
+#endif
 #ifdef CYRF6936_INSTALLED
 	else if(strcmp(cmd, "cyrfid") == 0)
 	{
