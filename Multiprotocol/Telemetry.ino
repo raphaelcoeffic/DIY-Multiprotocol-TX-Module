@@ -123,9 +123,16 @@ static void telemetry_set_input_sync(uint16_t refreshRate)
 	}
 #endif //MULTI_SYNC
 
+#ifdef MULTI_BENCH
+	bool bench_status_low;		// the buffer low flag as last sent to the radio
+#endif
+
 static void multi_send_status()
 {
 	if(protocol == 0) return;
+	#ifdef MULTI_BENCH
+		bench_status_low = IS_DATA_BUFFER_LOW_on;
+	#endif
 	
 	multi_send_header(MULTI_TELEMETRY_STATUS, 24);
 

@@ -63,7 +63,7 @@
    lua <hex>                    FrSky ACCESS: a Lua message (type, offset << 4 | length, data) -> @ok lua=<n>
    sport [hex]                  S.Port packet for the receiver (8 bytes: physId primId dataId value, LE), queued
                                 as the radio's MULTI frame, none: the buffer state only
-                                -> @ok sport used=<buffer bytes> low=<buffer low flag>
+                                -> @ok sport used=<buffer bytes> low=<buffer low flag> sent=<flag in the last status frame>
    cyrfid [hex]                 CYRF6936 MFG ID used by DSM (6 bytes, RAM only), none: the chip's -> @ok cyrfid=<hex>
    user [hex]                   run Bench_user_init(hex)/Bench_user_callback() from _Bench_User.ino
    tfhssrx [secs] [n] [follow] [air] [bind] [telem_delay_us]  Futaba T-FHSS (air=1: T-FHSS Air) sniffer following the hops
@@ -1742,8 +1742,9 @@ static void bench_exec(char *line)
 		{// No packet: the buffer state only
 			if(len == 8)
 				SportQueue(buf);
-			bench_printf("@ok sport used=%u low=%u\r\n", (uint8_t)((SportTail - SportHead) & (MAX_SPORT_BUFFER-1)),
-				IS_DATA_BUFFER_LOW_on ? 1 : 0);
+			Update_Telem();		// as the main loop: the status frames (each 500 ms, or at once)
+			bench_printf("@ok sport used=%u low=%u sent=%u\r\n", (uint8_t)((SportTail - SportHead) & (MAX_SPORT_BUFFER-1)),
+				IS_DATA_BUFFER_LOW_on ? 1 : 0, bench_status_low ? 1 : 0);
 		}
 		else
 			bench_printf("@err usage: sport <physId primId dataId(LE) value(LE), 8 bytes hex>\r\n");
