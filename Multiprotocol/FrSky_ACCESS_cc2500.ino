@@ -339,6 +339,10 @@ static void __attribute__((unused)) FrSkyA_set_sync(uint16_t sync)
 }
 
 // A reply in packet_in: 1 length byte, 18 bytes, 2 status bytes
+#ifdef MULTI_BENCH
+	uint16_t FrSkyA_bench_stat[47][3];
+#endif
+
 static bool __attribute__((unused)) FrSkyA_read_reply()
 {
 	uint8_t len = CC2500_ReadReg(CC2500_3B_RXBYTES | CC2500_READ_BURST);
@@ -482,7 +486,19 @@ uint16_t FRSKYA_callback()
 			return FRSKYA_RX_US;
 		default:
 		{// The reply, then the next hop
+			#ifdef MULTI_BENCH
+				uint8_t rxb = CC2500_ReadReg(CC2500_3B_RXBYTES | CC2500_READ_BURST);
+			#endif
 			bool got = FrSkyA_read_reply();
+			#ifdef MULTI_BENCH
+				if(FrSkyA_mode == FRSKYA_DATA)
+				{// Per hop: frames, complete replies with a good CC2500 CRC, some bytes received
+					uint16_t *st = FrSkyA_bench_stat[hopping_frequency_no];
+					st[0]++;
+					if(got) st[1]++;
+					if(rxb & 0x7F) st[2]++;
+				}
+			#endif
 			CC2500_Strobe(CC2500_SIDLE);
 			if(FrSkyA_mode != FRSKYA_DATA)
 			{

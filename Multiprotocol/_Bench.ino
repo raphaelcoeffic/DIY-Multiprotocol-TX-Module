@@ -1733,6 +1733,20 @@ static void bench_exec(char *line)
 			MProtocol_id_master = val;
 		bench_printf("@ok id=%08lx\r\n", MProtocol_id_master);
 	}
+#if defined(FRSKYA_CC2500_INO)
+	else if(strcmp(cmd, "astat") == 0)
+	{// FrSkyA per hop: index, channel, FSCAL1, frames, replies decoded, frames with bytes; "astat 0": clear
+		uint32_t clr = 1;
+		if(bench_number(&args, &clr) && clr == 0)
+			memset(FrSkyA_bench_stat, 0, sizeof(FrSkyA_bench_stat));
+		else
+			for(uint8_t i = 0; i < 47; i++)
+				bench_printf("@astat %u %u %02x %u %u %u\r\n", i, hopping_frequency[i], calData[i],
+					FrSkyA_bench_stat[i][0], FrSkyA_bench_stat[i][1], FrSkyA_bench_stat[i][2]);
+		bench_printf("@ok astat skip=%u fscal3=%02x fscal2=%02x fscal0=%02x\r\n", FrSkyX_chanskip,
+			CC2500_ReadReg(CC2500_23_FSCAL3), CC2500_ReadReg(CC2500_24_FSCAL2), CC2500_ReadReg(CC2500_26_FSCAL0));
+	}
+#endif
 #ifdef SPORT_SEND
 	else if(strcmp(cmd, "sport") == 0)
 	{// One S.Port packet from the radio, as the MULTI frame bytes 27..34
