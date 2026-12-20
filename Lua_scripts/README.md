@@ -76,6 +76,12 @@ Collection of EdgeTx/OpenTX Tools to use with Spektrum Receivers including forwa
 
 Frank is maintaining these awesome tools, check out his [repository](https://github.com/frankiearzu/DSMTools). Feel free to ask questions or open issues there.
 
+## Spektrum VTX
+
+Sets the video transmitter of a model bound with the [DSM protocol](https://github.com/pascallanger/DIY-Multiprotocol-TX-Module/blob/master/Protocols_Details.md#dsm---6) through its flight controller (Betaflight: Spektrum VTX control), as the VTX menu of Spektrum radios: band, channel, power and mode (race or pit), then SEND. The module sends the settings 4 times, 264 ms apart. When the flight controller and receiver send the VTX telemetry, the VTX's own settings show as its status and the menu starts from them.
+
+Needs a Multi firmware with DSM_VTX (on by default) and EdgeTX 2.10 or above. Located on the radio SD card under \SCRIPTS\TOOLS.
+
 ## DSM PID Flight log gain parameters for Blade micros
 
 Lua telemetry script from [feathering on RCGroups](https://www.rcgroups.com/forums/showpost.php?p=46033341&postcount=20728) to facilitate setting the Gain Parameters on the Blade 150S FBL. It doesn't use Forward Programming but instead it just reads telemetry data from the Multi-module and displays it on a telemetry display.
