@@ -77,6 +77,7 @@ const char STR_REDPINE[]	="Redpine";
 const char STR_POTENSIC[]	="Potensi";
 const char STR_ZSX[]		="ZSX";
 const char STR_HEIGHT[]		="Height";
+const char STR_SANWA[]      ="Sanwa";
 const char STR_SCANNER[]	="Scanner";
 const char STR_FRSKY_RX[]	="FrSkyRX";
 const char STR_AFHDS2A_RX[]	="FS2A_RX";
@@ -491,6 +492,9 @@ const mm_protocol_definition multi_protocols[] = {
 	#endif
 	#if defined(REDPINE_CC2500_INO)
 		{PROTO_REDPINE,    STR_REDPINE,   STR_SUBTYPE_REDPINE,   2, OPTION_RFTUNE,  0, 0, SW_CC2500, REDPINE_init,    REDPINE_callback    },
+	#endif
+	#if defined(SANWA_CYRF6936_INO)
+		{PROTO_SANWA,      STR_SANWA,     NO_SUBTYPE,            0, OPTION_NONE,    0, 1, SW_CYRF,   SANWA_init,      SANWA_callback      },
 	#endif
 	#if defined(SCANNER_CC2500_INO)
 		{PROTO_SCANNER,    STR_SCANNER,   NO_SUBTYPE,            0, OPTION_NONE,    0, 0, SW_CC2500, SCANNER_init,    SCANNER_callback    },

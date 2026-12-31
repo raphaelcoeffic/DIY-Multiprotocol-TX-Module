@@ -143,6 +143,7 @@ CFlie|AIR|38|CFlie||||||||NRF24L01|
 [RadioLink](Protocols_Details.md#RadioLink---74)||74|Surface|Air|DumboRC|RC4G|Dumbo_P||||CC2500|
 [Realacc](Protocols_Details.md#Realacc---76)||76|R11|WLV8TX|||||||NRF24L01|
 [Redpine](Protocols_Details.md#Redpine---50)||50|FAST|SLOW|||||||NRF24L01|XN297
+[Sanwa](Protocols_Details.md#Sanwa---113)||113|||||||||CYRF6936|
 [Scanner](Protocols_Details.md#Scanner---54)||54|||||||||CC2500|
 [Scorpio](Protocols_Details.md#Scorpio---94)||94|||||||||CYRF6936|
 [SGF22](Protocols_Details.md#SGF22---97)||97|F22|F22S|J20|CX10|T28||||NRF24L01|XN297
@@ -728,6 +729,19 @@ Telemetry: the 2 RXs I have are sending different information in different forma
 CH1|CH2|CH3|CH4|CH5|CH6|CH7|CH8|CH9|CH10|CH11|CH12|CH13|CH14|CH15|CH16
 ---|---|---|---|---|---|---|---|---|----|----|----|----|----|----|----
 CH1|CH2|CH3|CH4|CH5|CH6|CH7|CH8|CH9|CH10|CH11|CH12|CH13|CH14|CH15|CH16
+
+## Sanwa - *113*
+Sanwa / Airtronics FHSS-1. Receiver: 92224. Transmitters: RDS8000, Aero Sport 5. FHSS-2, FHSS-3, FHSS-4 and FH5 are different protocols and don't work.
+
+Extended limits supported
+
+CH1|CH2|CH3|CH4|CH5|CH6|CH7|CH8
+---|---|---|---|---|---|---|---
+A|E|T|R|CH5|CH6|CH7|CH8
+
+The RX output will match the Sanwa standard EATR independently of the input configuration AETR, RETA... unless on OpenTX 2.3.3+ you use the "Disable channel mapping" feature on the GUI.
+
+Bind: hold the RX button while powering it on and release it after about 2 seconds, its LED blinks slowly. Then bind the module, the RX only waits about 10 seconds.
 
 ## Scorpio - *94*
 Model Scorpio Falco 300, TX:Nine Eagles 4CH-TX, RX:Nine Eagles 4CH-RX

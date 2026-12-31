@@ -274,6 +274,7 @@
 	#undef	KYOSHO3_CYRF6936_INO
 	#undef	LOSI_CYRF6936_INO
 	#undef	MLINK_CYRF6936_INO
+	#undef	SANWA_CYRF6936_INO
 	#undef	TRAXXAS_CYRF6936_INO
 	#undef	SCORPIO_CYRF6936_INO
 	#undef	WFLY_CYRF6936_INO
@@ -281,6 +282,7 @@
 #endif
 #if not defined(DSM_CYRF6936_INO)
 	#undef	LOSI_CYRF6936_INO
+	#undef	SANWA_CYRF6936_INO
 #endif
 
 #if not defined(CC2500_INSTALLED) || defined MULTI_EU
@@ -401,6 +403,9 @@
 	#undef	KAMTOM_NRF24L01_INO
 	#undef	WL91X_CCNRF_INO
 	#undef	WPL_NRF24L01_INO
+	#ifdef MULTI_5IN1_INTERNAL
+		#undef	SANWA_CYRF6936_INO	//Doesn't fit
+	#endif
 #endif
 
 #if defined(MULTI_AIR) || defined(MCU_STM32F103C8)
