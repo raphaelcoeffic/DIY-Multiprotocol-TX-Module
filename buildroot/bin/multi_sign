@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Append the MULTI firmware signature to a .bin, from the .multi_sig section of its .elf.
+#
+#   multi_sign <firmware.elf> <firmware.bin>
+#
+# The firmware builds its 24-character signature at compile time (Multiprotocol/Binary_Signature.ino)
+# and keeps it in the non-allocated ELF section ".multi_sig", which objcopy leaves out of the .bin.
+# This extracts that section and appends it to the .bin, the way the board package's do_version did
+# from the pre-processor output. A signature already at the end of the .bin (e.g. a wrong one from
+# do_version on arduino-cli 0.33 and later) is replaced.
+#
+# Uses the toolchain's objcopy: $OBJCOPY if set, otherwise arm-none-eabi-objcopy from the PATH.
+
+ELF=$1
+BIN=$2
+OBJCOPY=${OBJCOPY:-arm-none-eabi-objcopy}
+SIGNATURE='^multi-x[0-9a-f]{8}-[0-9]{8}$'
+
+if [ $# -ne 2 ]; then
+    echo "Usage: multi_sign <firmware.elf> <firmware.bin>" >&2
+    exit 2
+fi
+
+TMP=$(mktemp -d) || exit 1
+trap 'rm -rf "$TMP"' EXIT
+
+# objcopy always writes an output file, even when only dumping a section
+if ! "$OBJCOPY" --dump-section .multi_sig="$TMP/sig" "$ELF" "$TMP/elf" 2>"$TMP/err"; then
+    echo "multi_sign: can't read the .multi_sig section of $ELF with $OBJCOPY:" >&2
+    cat "$TMP/err" >&2
+    exit 1
+fi
+# objcopy succeeds without writing anything when the section isn't there
+if [ ! -f "$TMP/sig" ]; then
+    echo "multi_sign: $ELF has no .multi_sig section (built without the embedded signature?)" >&2
+    exit 1
+fi
+
+SIG=$(cat "$TMP/sig")
+if ! [[ "$SIG" =~ $SIGNATURE ]] || [ "$(wc -c < "$TMP/sig")" -ne 24 ]; then
+    echo "multi_sign: .multi_sig in $ELF doesn't hold a valid signature: '$SIG'" >&2
+    exit 1
+fi
+
+# Drop a signature that's already at the end of the .bin
+SIZE=$(wc -c < "$BIN")
+if [[ "$(tail -c 24 "$BIN")" =~ $SIGNATURE ]]; then
+    head -c $((SIZE - 24)) "$BIN" > "$TMP/bin" && cp "$TMP/bin" "$BIN" || exit 1
+fi
+
+printf '%s' "$SIG" >> "$BIN" || exit 1
+echo "Signature: $SIG"

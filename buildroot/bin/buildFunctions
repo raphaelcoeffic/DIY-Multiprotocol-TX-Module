@@ -41,8 +41,31 @@ buildMulti() {
     echo ::endgroup::
     BUILDCMD="arduino-cli compile -b $BOARD ${GITHUB_WORKSPACE}/Multiprotocol/Multiprotocol.ino --build-path ${GITHUB_WORKSPACE}/build/";
     echo $BUILDCMD;
-    $BUILDCMD
-    return $?
+    $BUILDCMD || return $?
+    # Sign the .bin from the signature embedded in the .elf (Binary_Signature.ino): works with
+    # every arduino-cli version, unlike the board package's do_version (it needs the preproc file
+    # that arduino-cli 0.33 and later don't write). STM32 only for now: AVR is untested.
+    if [[ "$BOARD" =~ ":STM32F1:" ]]; then
+        # The board's own objcopy, unless OBJCOPY is already set
+        local objcopy=$OBJCOPY
+        if [ -z "$objcopy" ]; then
+            local props=$(arduino-cli compile --show-properties -b $BOARD ${GITHUB_WORKSPACE}/Multiprotocol/Multiprotocol.ino)
+            objcopy=$(sed -n 's/^compiler\.path=//p' <<< "$props")$(sed -n 's/^compiler\.elf2hex\.cmd=//p' <<< "$props")
+            # arduino-cli before 0.33 (CI uses 0.32.2) prints the properties unexpanded, e.g.
+            # {runtime.tools.xpack-arm-none-eabi-gcc-8.3.1-1.4.path}/bin/: resolve the references
+            while [[ "$objcopy" =~ \{([^{}]+)\} ]]; do
+                local key=${BASH_REMATCH[1]}
+                local value=$(awk -v k="$key" 'index($0, k "=") == 1 { print substr($0, length(k) + 2); exit }' <<< "$props")
+                if [ -z "$value" ]; then
+                    echo "buildMulti: can't resolve {$key} in the objcopy path $objcopy" >&2
+                    return 1
+                fi
+                objcopy=${objcopy//"{$key}"/$value}
+            done
+        fi
+        OBJCOPY=$objcopy bash "${GITHUB_WORKSPACE}/buildroot/bin/multi_sign" "${GITHUB_WORKSPACE}/build/Multiprotocol.ino.elf" "${GITHUB_WORKSPACE}/build/Multiprotocol.ino.bin"
+        return $?
+    fi
 }
 
 buildProtocol() {
