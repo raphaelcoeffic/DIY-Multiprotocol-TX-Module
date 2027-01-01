@@ -13,7 +13,7 @@
  along with Multiprotocol.  If not, see <http://www.gnu.org/licenses/>.
  
  */
-// Compatible with Sanwa / Airtronics FHSS-1 receivers: 92224 (TX: RDS8000, Aero Sport 5)
+// Compatible with Sanwa / Airtronics FHSS-1 receivers: 92224, 92124 (TX: RDS8000, Aero Sport 5)
 
 #if defined(SANWA_CYRF6936_INO)
 
@@ -27,7 +27,7 @@
 #define SANWA_FIRST_CHANNEL		14
 #define SANWA_NUM_CHANNELS		51
 #define SANWA_PACKET_PERIOD		23645
-#define SANWA_REFILL_TIME		5000	// The 16 bytes CYRF buffer is half empty after 4.1ms and empty after 8.2ms
+#define SANWA_REFILL_TIME		3000	// The 16 bytes CYRF buffer has room for the last 4 after 2.1ms and is empty after 8.2ms
 #define SANWA_BIND_DELAY		1350	// The bind packets start later than the normal ones
 #define SANWA_BIND_COUNT		85		// 2s
 
@@ -72,9 +72,19 @@ static void __attribute__((unused)) SANWA_next_hop()
 	while(hopping_frequency_no >= SANWA_NUM_CHANNELS);
 }
 
+// The bind at the normal power, not CYRF_BIND_POWER (33dB down)
+static void __attribute__((unused)) SANWA_SetPower()
+{
+	bool binding = IS_BIND_IN_PROGRESS;
+	BIND_DONE;						// CYRF_SetPower(): the normal power
+	CYRF_SetPower(0x38);			// 64 chips SDR
+	if(binding)
+		BIND_IN_PROGRESS;
+}
+
 static void __attribute__((unused)) SANWA_send_packet(uint8_t length)
 {
-	CYRF_SetPower(0x38);									// 64 chips SDR
+	SANWA_SetPower();
 	CYRF_WriteRegister(CYRF_01_TX_LENGTH, length);
 	CYRF_WriteRegister(CYRF_02_TX_CTRL, 0x40);				// Clear the buffer
 	CYRF_WriteRegisterMulti(CYRF_20_TX_BUFFER, packet, length > 16 ? 16 : length);
@@ -128,7 +138,7 @@ static void __attribute__((unused)) SANWA_RF_init()
 	CYRF_WriteRegister(CYRF_39_ANALOG_CTRL, 0x01);			// Synth settling time for all channels is the same as for slow channels
 	CYRF_WriteRegister(CYRF_10_FRAMING_CFG, 0x4A);			// No SOP, no length
 	CYRF_WriteRegister(CYRF_1F_TX_OVERRIDE, 0x04);			// No CRC
-	CYRF_SetPower(0x38);									// 64 chips SDR
+	SANWA_SetPower();
 	CYRF_SetTxRxMode(TX_EN);
 }
 

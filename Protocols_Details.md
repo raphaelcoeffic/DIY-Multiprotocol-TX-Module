@@ -731,7 +731,7 @@ CH1|CH2|CH3|CH4|CH5|CH6|CH7|CH8|CH9|CH10|CH11|CH12|CH13|CH14|CH15|CH16
 CH1|CH2|CH3|CH4|CH5|CH6|CH7|CH8|CH9|CH10|CH11|CH12|CH13|CH14|CH15|CH16
 
 ## Sanwa - *113*
-Sanwa / Airtronics FHSS-1. Receiver: 92224. Transmitters: RDS8000, Aero Sport 5. FHSS-2, FHSS-3, FHSS-4 and FH5 are different protocols and don't work.
+Sanwa / Airtronics FHSS-1. Receivers: 92224, 92124 (RX500, 5 channels). Transmitters: RDS8000, Aero Sport 5. FHSS-2, FHSS-3, FHSS-4 and FH5 are different protocols and don't work.
 
 Extended limits supported
 
