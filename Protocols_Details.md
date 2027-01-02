@@ -743,6 +743,8 @@ The RX output will match the Sanwa standard EATR independently of the input conf
 
 Bind: hold the RX button while powering it on and release it after about 2 seconds, its LED blinks slowly. Then bind the module, the RX only waits about 10 seconds.
 
+Failsafe: the receiver's own, CH1 to CH4 only (from the 92124 manual). **Binding erases it: set it again after each bind.** With the TX and RX on, hold the sticks at the failsafe positions and press the RX button until its LED blinks slowly (about 2 seconds) then rapidly (about 2 more seconds), and release it. Turn the TX off to check, with the propeller removed.
+
 ## Scorpio - *94*
 Model Scorpio Falco 300, TX:Nine Eagles 4CH-TX, RX:Nine Eagles 4CH-RX
 
